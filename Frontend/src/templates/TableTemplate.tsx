@@ -1,0 +1,63 @@
+import { useState } from "react";
+import Button from "../atoms/forms/Buttons";
+import Modal from "../organisms/Modal";
+import UserTable from "../organisms/UserTable";
+import { authRequestConfig, request } from "../shared/HTTP/Request";
+import useUserContext from "../shared/hook/useUserContext";
+import Notifier from "../atoms/display/Notifier";
+import { toast } from "react-hot-toast";
+import useUserListContext from "../shared/hook/userUserListContext";
+import UserModifiable from "../shared/interface/UserModifiables";
+
+export default function UserTemplate() {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { user } = useUserContext();
+  const { addOrUpdate } = useUserListContext();
+
+  function submitHandler(
+    _: React.FormEvent<HTMLFormElement>,
+    userModified: UserModifiable
+  ) {
+    request
+      .post("/api/user", userModified, authRequestConfig(user?.token))
+      .then((response) => {
+        addOrUpdate(response.data);
+        toast.success(`Se añadió a ${userModified.name} correctamente.`);
+      })
+      .catch((err) => {
+        if (err.response.status < 500) {
+          toast.error(err.response.data.message);
+        } else {
+          toast.error(
+            "Ha ocurrido un error durante tu autenticación.\nInténtelo más tarde."
+          );
+        }
+      })
+      .then(() => {
+        setIsModalOpen(false);
+      });
+  }
+
+  return (
+    <main className="bg-[#F9F4EE] py-5 flex flex-col">
+      <div className="flex justify-end mx-10">
+        <Button
+          className="max-w-52"
+          onClick={() => {
+            setIsModalOpen(true);
+          }}
+        >
+          Agregar usuario
+        </Button>
+      </div>
+      <UserTable />
+      <Notifier />
+
+      <Modal
+        isActive={isModalOpen}
+        setIsActive={setIsModalOpen}
+        onSubmit={submitHandler}
+      />
+    </main>
+  );
+}
